@@ -24,3 +24,4 @@ if st.button("Greet me"):
         st.success(f"{greetings[language]}, {name}! 🙏")
     else:
         st.warning("Please type your name first.")
+
