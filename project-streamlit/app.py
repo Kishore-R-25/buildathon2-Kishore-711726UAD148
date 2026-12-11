@@ -1,59 +1,86 @@
 """
 My Buildathon 2 project (Streamlit)
-TODO: change this line to your project name
+Project Name: PocketPulse — Daily Expense & Budget Tracker
 
 Run (terminal inside the project-streamlit folder):
     streamlit run app.py
-
-This boilerplate already works: you type something, click Add, and it shows a list.
-Keep the 7-part structure, and replace the example parts with YOUR idea.
 """
+
 import streamlit as st
+import pandas as pd
 
 # ---------- 1. Page setup ----------
-# TODO: your app's name and an emoji
-st.set_page_config(page_title="My Project", page_icon="🚀")
-
+st.set_page_config(page_title="PocketPulse", page_icon="💸")
 
 # ---------- 2. Memory (session_state) ----------
-# Everything your app must REMEMBER between clicks goes here.
-# (Remember: every click reruns this whole file from the top.)
-# TODO: add what your app needs, e.g. st.session_state.score = 0
-if "entries" not in st.session_state:
-    st.session_state.entries = []
+if "expenses" not in st.session_state:
+    st.session_state.expenses = []
 
+if "budget" not in st.session_state:
+    st.session_state.budget = 2000
 
 # ---------- 3. Sidebar (optional) ----------
 with st.sidebar:
     st.header("About")
-    st.write("TODO: one line about your app, and your name")
-
+    st.write("PocketPulse helps students and creators track daily spending against a set budget.")
+    st.divider()
+    st.session_state.budget = st.number_input(
+        "Set Daily Budget (₹)", min_value=100, max_value=100000, value=st.session_state.budget, step=100
+    )
+    if st.button("Reset All Data"):
+        st.session_state.expenses = []
+        st.rerun()
 
 # ---------- 4. Title ----------
-st.title("🚀 My Project")
-st.caption("TODO: say in one sentence what your app does")
-
+st.title("💸 PocketPulse")
+st.caption("Log your daily expenses, monitor remaining budget, and spot spending habits instantly.")
 
 # ---------- 5. Inputs ----------
-# TODO: replace with your inputs (text_input, number_input, selectbox, slider...)
-text = st.text_input("Type something")
-
+col1, col2 = st.columns(2)
+with col1:
+    item_name = st.text_input("What did you buy?", placeholder="e.g., Filter Coffee, Metro Ticket")
+    category = st.selectbox("Category", ["Food & Drinks", "Transport", "Study & Tech", "Entertainment", "Other"])
+with col2:
+    amount = st.number_input("Amount (₹)", min_value=1, max_value=50000, value=50, step=10)
+    priority = st.slider("Necessity Level (1 = Want, 5 = Need)", min_value=1, max_value=5, value=3)
 
 # ---------- 6. Action + logic ----------
-# TODO: replace with what should happen when the user clicks
-if st.button("Add"):
-    if text:
-        st.session_state.entries.append(text)
-        st.success(f"Added: {text}")
+if st.button("Add Expense", type="primary"):
+    if item_name.strip():
+        st.session_state.expenses.append({
+            "Item": item_name.strip(),
+            "Category": category,
+            "Amount (₹)": amount,
+            "Need Score": f"{priority}/5"
+        })
+        st.success(f"Added ₹{amount} for {item_name}!")
     else:
-        st.warning("Please type something first.")
-
+        st.warning("Please enter an item name first.")
 
 # ---------- 7. Output ----------
-# TODO: show your results: st.write, st.metric, st.table, st.bar_chart...
-st.subheader("Your items")
-if st.session_state.entries:
-    for number, item in enumerate(st.session_state.entries, start=1):
-        st.write(f"{number}. {item}")
+st.divider()
+
+total_spent = sum(entry["Amount (₹)"] for entry in st.session_state.expenses)
+remaining = st.session_state.budget - total_spent
+
+m1, m2, m3 = st.columns(3)
+m1.metric("Total Budget", f"₹{st.session_state.budget:,}")
+m2.metric("Total Spent", f"₹{total_spent:,}")
+m3.metric("Remaining", f"₹{remaining:,}", delta=f"{remaining:,}", delta_color="normal")
+
+if remaining < 0:
+    st.error("⚠️ You have exceeded your budget!")
+
+st.subheader("Spending Breakdown")
+if st.session_state.expenses:
+    df = pd.DataFrame(st.session_state.expenses)
+    
+    # Bar chart grouped by category
+    category_totals = df.groupby("Category")["Amount (₹)"].sum()
+    st.bar_chart(category_totals)
+    
+    # Clean expense log table
+    st.subheader("Expense History")
+    st.table(df)
 else:
-    st.info("Nothing yet. Add something above!")
+    st.info("No expenses logged yet. Add your first expense above!")
